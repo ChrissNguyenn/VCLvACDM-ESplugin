@@ -45,6 +45,18 @@ const types::Pilot DataManager::getPilot(const std::string& callsign) {
     return this->m_pilots.find(callsign)->second[ConsolidatedData];
 }
 
+std::vector<types::Pilot> DataManager::getAllPilots() {
+    if (true == this->m_pause) return {};
+
+    std::lock_guard guard(this->m_pilotLock);
+    std::vector<types::Pilot> snapshot;
+    snapshot.reserve(this->m_pilots.size());
+    for (const auto& entry : this->m_pilots) {
+        snapshot.push_back(entry.second[ConsolidatedData]);
+    }
+    return snapshot;
+}
+
 void DataManager::pause() { this->m_pause = true; }
 
 void DataManager::resume() { this->m_pause = false; }

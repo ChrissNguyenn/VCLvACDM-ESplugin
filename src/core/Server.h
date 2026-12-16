@@ -96,6 +96,7 @@ class Server {
     AirportMetadata getAirportMetadata(const std::string& icao);
     bool isReadOnlyAirport(const std::string& icao);
     bool isSupportedAirport(const std::string& icao);
+    std::set<std::string> getSupportedAirports();
 
     /// @brief Sends a post message to the specififed endpoint url with the root as content
     /// @param endpointUrl endpoint url to send the request to

@@ -1,12 +1,13 @@
 #pragma once
 
-#include <list>
 #include <chrono>
+#include <list>
 #include <map>
 #include <mutex>
 #include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
 #pragma warning(push, 0)
 #include "EuroScopePlugIn.h"
@@ -140,6 +141,7 @@ class DataManager {
 
     bool checkPilotExists(const std::string &callsign);
     const types::Pilot getPilot(const std::string &callsign);
+    std::vector<types::Pilot> getAllPilots();
     void pause();
     void resume();
 

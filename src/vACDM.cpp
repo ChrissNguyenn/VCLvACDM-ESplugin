@@ -47,6 +47,7 @@ vACDM::vACDM()
 }
 
 vACDM::~vACDM() {
+    this->m_cdmBridge.shutdown();
     Server::instance().releaseAllMasters();
 }
 
@@ -86,6 +87,35 @@ void vACDM::runEuroscopeUpdate() {
     }
     DataManager::instance().handleDisconnectedFlights(activeCallsigns);
     DataManager::instance().prunePurgedCache();
+}
+
+void vACDM::publishCdmBridge() {
+    const bool isConnected = this->GetConnectionType() != EuroScopePlugIn::CONNECTION_TYPE_NO;
+    const char *rawCallsign = isConnected ? this->ControllerMyself().GetCallsign() : nullptr;
+    const std::string localCallsign = (rawCallsign != nullptr) ? rawCallsign : "";
+
+    core::BridgeAirportPanel panel;
+    panel.canControl = isConnected || this->m_debugMode;
+    panel.nativePanel = true;
+    panel.atfcm = false;
+    panel.bmi = false;
+    panel.capacityAirport = "";
+
+    std::vector<std::string> airports = {"VVTS", "VVNB"};
+    for (const auto &icao : com::Server::instance().getSupportedAirports()) {
+        if (std::find(airports.begin(), airports.end(), icao) == airports.end()) {
+            airports.push_back(icao);
+        }
+    }
+
+    for (const auto &icao : airports) {
+        const auto meta = com::Server::instance().getAirportMetadata(icao);
+        const bool isLocal = com::Server::instance().isMaster(icao);
+        const std::string master = core::resolveAirportMasterLabel(meta.master, isLocal, localCallsign);
+        panel.airports.push_back({icao, master, isLocal, false});
+    }
+
+    this->m_cdmBridge.publish(DataManager::instance().getAllPilots(), panel);
 }
 
 void vACDM::SetGroundState(const EuroScopePlugIn::CFlightPlan flightplan, const std::string groundstate) {
@@ -157,7 +187,10 @@ void vACDM::OnTimer(int Counter) {
     }
     this->m_wasConnected = isConnected;
 
-    if (!isConnected && !this->m_debugMode) return;
+    if (!isConnected && !this->m_debugMode) {
+        this->publishCdmBridge();
+        return;
+    }
 
     if (Counter % 5 == 0) this->runEuroscopeUpdate();
 
@@ -172,6 +205,8 @@ void vACDM::OnTimer(int Counter) {
     if (Counter % 60 == 0) {
         com::Server::instance().sendHeartbeats(this->ControllerMyself().GetCallsign());
     }
+
+    this->publishCdmBridge();
 }
 
 void vACDM::OnFlightPlanFlightPlanDataUpdate(EuroScopePlugIn::CFlightPlan FlightPlan) {

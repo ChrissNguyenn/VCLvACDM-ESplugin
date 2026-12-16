@@ -598,6 +598,11 @@ bool Server::isSupportedAirport(const std::string& icao) {
     return m_supportedAirports.find(icao) != m_supportedAirports.end();
 }
 
+std::set<std::string> Server::getSupportedAirports() {
+    std::lock_guard lock(m_stateLock);
+    return m_supportedAirports;
+}
+
 void Server::updateExot(const std::string& callsign, const std::chrono::utc_clock::time_point& exot) {
     Json::Value root;
 

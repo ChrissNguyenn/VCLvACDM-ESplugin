@@ -7,6 +7,7 @@
 #pragma warning(pop)
 
 #include "config/ConfigParser.h"
+#include "core/CdmBridge.h"
 #include "core/StatusPanel.h"
 
 namespace vacdm {
@@ -36,9 +37,11 @@ class vACDM : public EuroScopePlugIn::CPlugIn {
     PluginConfig m_pluginConfig;
     bool m_wasConnected = false;
     bool m_debugMode = false;
+    core::CdmBridge m_cdmBridge;
     void changeServerUrl(const std::string &url);
 
     void runEuroscopeUpdate();
+    void publishCdmBridge();
     void checkServerConfiguration();
     void reloadConfiguration(bool initialLoading = false);
 

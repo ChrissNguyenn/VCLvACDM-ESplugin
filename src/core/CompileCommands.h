@@ -5,6 +5,7 @@
 #include "EuroScopePlugIn.h"
 #pragma warning(pop)
 
+#include "core/CdmBridgeHelpers.h"
 #include "core/DataManager.h"
 #include "core/Server.h"
 #include "log/Logger.h"
@@ -20,12 +21,43 @@ using namespace vacdm::utils;
 
 namespace vacdm {
 bool vACDM::OnCompileCommand(const char *sCommandLine) {
+    if (sCommandLine == nullptr) return false;
+
+    const auto cdmCommand = vacdm::core::parseCdmCommand(sCommandLine);
     std::string command(sCommandLine);
 
+    if (cdmCommand.kind == vacdm::core::CdmCommandKind::Panel) {
+        vacdm::core::StatusPanel::pluginConfig.showPanel = !vacdm::core::StatusPanel::pluginConfig.showPanel;
+        DisplayMessage(vacdm::core::StatusPanel::pluginConfig.showPanel ? "ACDM Panel is now visible"
+                                                                        : "ACDM Panel is now hidden");
+        this->publishCdmBridge();
+        return true;
+    } else if (cdmCommand.kind == vacdm::core::CdmCommandKind::Refresh) {
+        for (const auto &icao : com::Server::instance().getSupportedAirports()) {
+            com::Server::instance().refreshAirportMetadata(icao);
+        }
+        this->OnAirportRunwayActivityChanged();
+        if (this->GetConnectionType() != EuroScopePlugIn::CONNECTION_TYPE_NO || this->m_debugMode) {
+            this->runEuroscopeUpdate();
+        }
+        this->publishCdmBridge();
+        DisplayMessage("CDM data refreshed");
+        return true;
+    } else if (cdmCommand.kind == vacdm::core::CdmCommandKind::Unsupported) {
+        DisplayMessage(cdmCommand.argument + " is not supported in VCLvACDM");
+        return true;
+    } else if (cdmCommand.kind == vacdm::core::CdmCommandKind::Unknown) {
+        DisplayMessage("Usage: .cdm master <ICAO> | slave [ICAO] | panel | refresh");
+        return true;
+    } else if (cdmCommand.kind == vacdm::core::CdmCommandKind::Master ||
+               cdmCommand.kind == vacdm::core::CdmCommandKind::Slave) {
+        command = cdmCommand.rewrittenAcdmCommand;
+    } else {
 #pragma warning(push)
 #pragma warning(disable : 4244)
-    std::transform(command.begin(), command.end(), command.begin(), ::toupper);
+        std::transform(command.begin(), command.end(), command.begin(), ::toupper);
 #pragma warning(pop)
+    }
 
     // only handle commands containing ".acdm"
     if (0 != command.find(".ACDM")) return false;
@@ -84,6 +116,7 @@ bool vACDM::OnCompileCommand(const char *sCommandLine) {
                 DisplayMessage("ACDM MASTER claim successful for " + icao);
                 this->OnAirportRunwayActivityChanged();
                 this->runEuroscopeUpdate();
+                this->publishCdmBridge();
             }
             return true;
         }
@@ -99,6 +132,7 @@ bool vACDM::OnCompileCommand(const char *sCommandLine) {
             Logger::instance().log(Logger::LogSender::vACDM, "Releasing all MASTER claims", Logger::LogLevel::Info);
             com::Server::instance().releaseAllMasters(this->ControllerMyself().GetCallsign());
             this->OnAirportRunwayActivityChanged();
+            this->publishCdmBridge();
             DisplayMessage("All ACDM MASTER claims released");
             return true;
         }
@@ -120,6 +154,7 @@ bool vACDM::OnCompileCommand(const char *sCommandLine) {
         } else {
             DisplayMessage("ACDM MASTER released for " + icao);
             this->OnAirportRunwayActivityChanged();
+            this->publishCdmBridge();
         }
         return true;
     } else if (std::string::npos != command.find("RELOAD")) {
