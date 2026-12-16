@@ -1,0 +1,51 @@
+name: Build Plugin PR
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_CONFIGURATION: Release
+
+jobs:
+  build:
+    runs-on: windows-2022
+    name: "Build plugin & run tests (PR)"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Clean stale CMake cache from workspace
+        shell: bash
+        run: rm -rf CMakeCache.txt CMakeFiles
+
+      - name: Install conan & packages
+        uses: ./.github/actions/conan
+        with:
+          build-config: ${{ env.BUILD_CONFIGURATION }}
+
+      - name: Build DLL
+        uses: ./.github/actions/build
+        with:
+          build-config: ${{ env.BUILD_CONFIGURATION }}
+
+      - name: Run tests
+        shell: bash
+        run: ctest --test-dir build -C ${{ env.BUILD_CONFIGURATION }} --output-on-failure --verbose
+
+      - name: Verify DLL output
+        shell: bash
+        run: |
+          ls -la "build/${BUILD_CONFIGURATION}/VCLvACDM.dll"
+          wc -c "build/${BUILD_CONFIGURATION}/VCLvACDM.dll"
+
+      - name: Upload DLL artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VCLvACDM-${{ github.event.pull_request.head.sha || github.sha }}
+          path: build/${{ env.BUILD_CONFIGURATION }}/VCLvACDM.dll
+          if-no-files-found: error
