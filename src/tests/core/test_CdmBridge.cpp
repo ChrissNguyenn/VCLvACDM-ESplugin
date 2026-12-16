@@ -12,9 +12,8 @@ namespace {
 std::chrono::utc_clock::time_point makeUtcTime(int year, unsigned month, unsigned day, int hour, int minute,
                                                int second = 0) {
     const std::chrono::year_month_day ymd{std::chrono::year{year}, std::chrono::month{month}, std::chrono::day{day}};
-    const std::chrono::sys_seconds sysTime =
-        std::chrono::sys_days{ymd} + std::chrono::hours{hour} + std::chrono::minutes{minute} +
-        std::chrono::seconds{second};
+    const auto dayTime = std::chrono::hours{hour} + std::chrono::minutes{minute} + std::chrono::seconds{second};
+    const std::chrono::sys_seconds sysTime = std::chrono::sys_days{ymd} + dayTime;
     return std::chrono::utc_clock::from_sys(sysTime);
 }
 }  // namespace
@@ -96,11 +95,11 @@ TEST(CdmBridgeHelpersTest, BuildsAirportPanelJsonForVsmrSchema12) {
     };
 
     const std::string json = buildAirportPanelJson(panel);
-    EXPECT_EQ(
-        json,
+    const std::string expected =
         "{\"version\":1,\"can_control\":true,\"native_panel\":true,\"atfcm\":false,\"bmi\":false,"
         "\"capacity_airport\":\"\",\"airports\":[{\"icao\":\"VVTS\",\"master\":\"VVTS_DEL\",\"local\":true,"
-        "\"pending\":false},{\"icao\":\"VVNB\",\"master\":\"\",\"local\":false,\"pending\":false}]}");
+        "\"pending\":false},{\"icao\":\"VVNB\",\"master\":\"\",\"local\":false,\"pending\":false}]}";
+    EXPECT_EQ(json, expected);
 }
 
 TEST(CdmBridgeHelpersTest, AirportPanelSanitizesEscapesAndDeduplicatesAirports) {
@@ -115,11 +114,11 @@ TEST(CdmBridgeHelpersTest, AirportPanelSanitizesEscapesAndDeduplicatesAirports) 
     };
 
     const std::string json = buildAirportPanelJson(panel);
-    EXPECT_EQ(
-        json,
+    const std::string expected =
         "{\"version\":1,\"can_control\":false,\"native_panel\":true,\"atfcm\":false,\"bmi\":false,"
         "\"capacity_airport\":\"\",\"airports\":[{\"icao\":\"VVTS\",\"master\":\"VVTS_TWR\",\"local\":false,"
-        "\"pending\":false},{\"icao\":\"VVNB\",\"master\":\"VVNB\\\"\\\\TWR\",\"local\":false,\"pending\":true}]}");
+        "\"pending\":false},{\"icao\":\"VVNB\",\"master\":\"VVNB\\\"\\\\TWR\",\"local\":false,\"pending\":true}]}";
+    EXPECT_EQ(json, expected);
 }
 
 TEST(CdmBridgeHelpersTest, ResolvesMasterLabelForLocalAndRemoteStates) {

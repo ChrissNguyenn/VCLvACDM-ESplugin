@@ -132,11 +132,10 @@ bool CdmBridge::ensureRegistered() {
     const ESB_Status status = api->register_provider(&decl, &provider);
     if (status != ESB_OK || provider == nullptr) {
         if (!this->m_loggedRegistrationError) {
-            logging::Logger::instance().log(
-                logging::Logger::LogSender::vACDM,
-                "EuroScope Plugin Bridge registration failed for com.viffsys.cdm (status " + std::to_string(status) +
-                    ")",
-                logging::Logger::LogLevel::Warning);
+            const std::string msg = "EuroScope Plugin Bridge registration failed for com.viffsys.cdm (status " +
+                                    std::to_string(status) + ")";
+            logging::Logger::instance().log(logging::Logger::LogSender::vACDM, msg,
+                                            logging::Logger::LogLevel::Warning);
             this->m_loggedRegistrationError = true;
         }
         return false;
