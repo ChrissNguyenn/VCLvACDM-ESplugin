@@ -134,8 +134,7 @@ bool CdmBridge::ensureRegistered() {
         if (!this->m_loggedRegistrationError) {
             const std::string msg = "EuroScope Plugin Bridge registration failed for com.viffsys.cdm (status " +
                                     std::to_string(status) + ")";
-            logging::Logger::instance().log(logging::Logger::LogSender::vACDM, msg,
-                                            logging::Logger::LogLevel::Warning);
+            logging::Logger::instance().log(logging::Logger::LogSender::vACDM, msg, logging::Logger::LogLevel::Warning);
             this->m_loggedRegistrationError = true;
         }
         return false;
